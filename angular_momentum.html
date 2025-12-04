@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>互动物理：角动量可视化实验室</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script>
+        MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+    <style>
+        /* 自定义样式补充 */
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        .canvas-container {
+            position: relative;
+            background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+            border: 1px solid #334155;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+        }
+        /* 霓虹辉光效果 */
+        .neon-text { text-shadow: 0 0 5px rgba(56, 189, 248, 0.5); }
+        .neon-border { box-shadow: 0 0 10px rgba(56, 189, 248, 0.2); }
+        
+        /* 滑块样式自定义 */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #38bdf8;
+            margin-top: -6px;
+            box-shadow: 0 0 10px #38bdf8;
+            cursor: pointer;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            background: #475569;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-200 min-h-screen">
+
+    <div id="app" class="max-w-5xl mx-auto p-4 md:p-8">
+        
+        <header class="text-center mb-12 space-y-4">
+            <h1 class="text-4xl md:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-purple-500 neon-text py-2">
+                角动量可视化实验室
+            </h1>
+            <p class="text-slate-400 max-w-2xl mx-auto text-lg">
+                专为大学生设计的交互式物理演示。告别枯燥公式，看见物理之美。
+            </p>
+        </header>
+
+        <section class="mb-16 bg-slate-900/50 rounded-2xl border border-slate-800 p-6 md:p-8 shadow-2xl backdrop-blur-sm">
+            <div class="flex flex-col md:flex-row gap-8 items-center">
+                <div class="w-full md:w-1/3 space-y-6">
+                    <div class="border-l-4 border-cyan-500 pl-4">
+                        <h2 class="text-2xl font-bold text-cyan-400 mb-2">01. 质点的角动量</h2>
+                        <div class="text-sm text-slate-400 math-content">
+                            定义：质点对固定点 $O$ 的角动量 $L$ 等于位矢 $\vec{r}$ 与动量 $\vec{p}$ 的叉积。
+                            <br>
+                            $$ \vec{L} = \vec{r} \times \vec{p} = \vec{r} \times (m\vec{v}) $$
+                            大小：$L = mvr \sin\theta$ (此处 $\theta=90^\circ$)
+                        </div>
+                    </div>
+
+                    <div class="space-y-4 bg-slate-800/50 p-4 rounded-xl">
+                        <div>
+                            <label class="flex justify-between text-sm mb-1">
+                                <span>质量 (Mass, $m$)</span>
+                                <span class="text-cyan-400">{{ p1.m.toFixed(1) }} kg</span>
+                            </label>
+                            <input type="range" min="1" max="10" step="0.5" v-model.number="p1.m" class="w-full">
+                        </div>
+                        <div>
+                            <label class="flex justify-between text-sm mb-1">
+                                <span>速度 (Velocity, $v$)</span>
+                                <span class="text-cyan-400">{{ p1.v.toFixed(1) }} m/s</span>
+                            </label>
+                            <input type="range" min="1" max="10" step="0.5" v-model.number="p1.v" class="w-full">
+                        </div>
+                        <div>
+                            <label class="flex justify-between text-sm mb-1">
+                                <span>半径 (Radius, $r$)</span>
+                                <span class="text-cyan-400">{{ p1.r.toFixed(1) }} m</span>
+                            </label>
+                            <input type="range" min="0.5" max="4" step="0.1" v-model.number="p1.r" class="w-full">
+                        </div>
+                    </div>
+                    
+                    <div class="text-center p-3 bg-cyan-900/20 border border-cyan-500/30 rounded-lg">
+                        <div class="text-xs text-cyan-300 uppercase tracking-wider">当前角动量 L</div>
+                        <div class="text-3xl font-mono font-bold text-cyan-400">{{ (p1.m * p1.v * p1.r).toFixed(1) }}</div>
+                        <div class="text-xs text-slate-500">kg·m²/s</div>
+                    </div>
+                </div>
+
+                <div class="w-full md:w-2/3">
+                    <canvas ref="canvas1" width="600" height="400" class="canvas-container w-full rounded-xl h-[400px]"></canvas>
+                    <p class="text-center text-xs text-slate-500 mt-2">注：绿色箭头为速度 $\vec{v}$，白色连线为半径 $\vec{r}$</p>
+                </div>
+            </div>
+        </section>
+
+
+        <section class="mb-16 bg-slate-900/50 rounded-2xl border border-slate-800 p-6 md:p-8 shadow-2xl backdrop-blur-sm">
+            <div class="flex flex-col md:flex-row-reverse gap-8 items-center">
+                <div class="w-full md:w-1/3 space-y-6">
+                    <div class="border-l-4 border-purple-500 pl-4">
+                        <h2 class="text-2xl font-bold text-purple-400 mb-2">02. 刚体角动量守恒</h2>
+                        <div class="text-sm text-slate-400 math-content">
+                            <p class="mb-2">“花样滑冰效应”：若合外力矩为零，$L$ 保持不变。</p>
+                            $$ L = J \omega = \text{常数} $$
+                            <p class="mt-2 text-xs">当转动惯量 $J$ (手臂收缩) 减小时，角速度 $\omega$ 必须增大。</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-800/50 p-4 rounded-xl">
+                        <label class="flex justify-between text-sm mb-2">
+                            <span>手臂张开程度 (决定 $J$)</span>
+                            <span class="text-purple-400">{{ (p2.armPercent * 100).toFixed(0) }}%</span>
+                        </label>
+                        <input type="range" min="0.2" max="1" step="0.01" v-model.number="p2.armPercent" class="w-full accent-purple-500">
+                        <div class="flex justify-between text-xs text-slate-500 mt-1">
+                            <span>收缩 (J 小)</span>
+                            <span>张开 (J 大)</span>
+                        </div>
+                    </div>
+
+                    <div class="h-32 bg-slate-950 rounded-lg border border-slate-700 relative overflow-hidden">
+                         <canvas ref="chartCanvas" width="300" height="128" class="w-full h-full"></canvas>
+                    </div>
+                    <div class="flex justify-around text-xs font-mono">
+                        <span class="text-purple-400">● 角速度 $\omega$</span>
+                        <span class="text-yellow-400">● 转动惯量 $J$</span>
+                        <span class="text-green-400">● 角动量 $L$</span>
+                    </div>
+                </div>
+
+                <div class="w-full md:w-2/3">
+                    <canvas ref="canvas2" width="600" height="400" class="canvas-container w-full rounded-xl h-[400px]"></canvas>
+                    <p class="text-center text-xs text-slate-500 mt-2">模型模拟：两个重球绕中心旋转。试着拖动滑块改变半径。</p>
+                </div>
+            </div>
+        </section>
+
+
+        <section class="mb-16 bg-slate-900/50 rounded-2xl border border-slate-800 p-6 md:p-8 shadow-2xl backdrop-blur-sm">
+            <h2 class="text-2xl font-bold text-center text-white mb-8">03. 应用：太空姿态控制 (动量轮)</h2>
+            
+            <div class="grid md:grid-cols-2 gap-8">
+                <div class="relative">
+                     <canvas ref="canvas3" width="500" height="400" class="canvas-container w-full rounded-xl h-[400px]"></canvas>
+                     <div class="absolute top-4 left-4 text-xs text-slate-400 pointer-events-none">
+                        状态: <span :class="p3.flywheelSpeed !== 0 ? 'text-green-400' : 'text-slate-200'">{{ p3.flywheelSpeed === 0 ? '静止' : '姿态调整中' }}</span>
+                     </div>
+                </div>
+
+                <div class="space-y-6 flex flex-col justify-center">
+                    <div class="bg-slate-800/50 p-6 rounded-xl space-y-4">
+                        <p class="text-slate-300 leading-relaxed">
+                            在太空中无法利用地面摩擦。根据角动量守恒，整体角动量为0。
+                            <br><br>
+                            如果内部的<b>飞轮</b>开始顺时针旋转（获得角动量），<b>飞船主体</b>必须逆时针旋转以抵消它，从而改变朝向。
+                        </p>
+                        
+                        <div class="grid grid-cols-3 gap-4 mt-6">
+                            <button @mousedown="startSpin(-1)" @mouseup="stopSpin" @mouseleave="stopSpin" 
+                                class="p-4 rounded-lg bg-slate-700 hover:bg-red-500/20 border border-red-500/30 hover:border-red-500 transition active:scale-95 flex flex-col items-center gap-2 group">
+                                <span class="text-2xl group-hover:rotate-[-45deg] transition">↺</span>
+                                <span class="text-xs font-bold text-red-400">飞船左转</span>
+                                <span class="text-[10px] text-slate-500">(飞轮右转)</span>
+                            </button>
+
+                            <div class="flex flex-col items-center justify-center font-mono text-sm gap-1">
+                                <span class="text-slate-500">飞轮转速</span>
+                                <span class="text-xl font-bold" :class="p3.flywheelSpeed > 0 ? 'text-red-400' : (p3.flywheelSpeed < 0 ? 'text-blue-400' : 'text-slate-200')">
+                                    {{ Math.abs(p3.flywheelSpeed).toFixed(1) }}
+                                </span>
+                                <span class="text-xs text-slate-600">rad/s</span>
+                            </div>
+
+                            <button @mousedown="startSpin(1)" @mouseup="stopSpin" @mouseleave="stopSpin"
+                                class="p-4 rounded-lg bg-slate-700 hover:bg-blue-500/20 border border-blue-500/30 hover:border-blue-500 transition active:scale-95 flex flex-col items-center gap-2 group">
+                                <span class="text-2xl group-hover:rotate-[45deg] transition">↻</span>
+                                <span class="text-xs font-bold text-blue-400">飞船右转</span>
+                                <span class="text-[10px] text-slate-500">(飞轮左转)</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <footer class="text-center text-slate-600 text-sm pb-8">
+            <p>Generated based on University Physics Textbook | Powered by Vue.js & Canvas</p>
+        </footer>
+
+    </div>
+
+    <script>
+        const { createApp, ref, onMounted, onUnmounted, watch } = Vue;
+
+        createApp({
+            setup() {
+                // ================== 板块1: 质点 数据 ==================
+                const p1 = ref({
+                    m: 2,   // 质量
+                    v: 5,   // 速度
+                    r: 2,   // 半径
+                    angle: 0
+                });
+                const canvas1 = ref(null);
+
+                // ================== 板块2: 守恒 数据 ==================
+                const p2 = ref({
+                    L_const: 150, // 守恒的角动量常数
+                    armPercent: 0.8, // 半径百分比 0.2 - 1.0
+                    angle: 0,
+                    // 历史数据用于绘图
+                    history: [] 
+                });
+                const canvas2 = ref(null);
+                const chartCanvas = ref(null);
+
+                // ================== 板块3: 飞船 数据 ==================
+                const p3 = ref({
+                    flywheelSpeed: 0,
+                    flywheelAngle: 0,
+                    shipAngle: 0,
+                    shipInertia: 100,
+                    wheelInertia: 5
+                });
+                const canvas3 = ref(null);
+                let spinInterval = null;
+
+                // ================== 动画循环逻辑 ==================
+                let animationId;
+
+                const drawModule1 = (ctx, width, height) => {
+                    ctx.clearRect(0, 0, width, height);
+                    const cx = width / 2;
+                    const cy = height / 2;
+                    const scale = 40; // 像素缩放比例
+
+                    // 更新角度 (角速度 w = v / r)
+                    const w = p1.value.v / p1.value.r; 
+                    p1.value.angle += w * 0.02; // 时间步长
+
+                    // 计算位置
+                    const r_px = p1.value.r * scale;
+                    const x = cx + Math.cos(p1.value.angle) * r_px;
+                    const y = cy + Math.sin(p1.value.angle) * r_px;
+
+                    // 1. 绘制轨道
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r_px, 0, Math.PI * 2);
+                    ctx.strokeStyle = '#334155';
+                    ctx.setLineDash([5, 5]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    // 2. 绘制中心点 O
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+                    ctx.fillStyle = '#fff';
+                    ctx.fill();
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.fillText('O', cx - 15, cy + 5);
+
+                    // 3. 绘制位置向量 r (白线)
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy);
+                    ctx.lineTo(x, y);
+                    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    // 4. 绘制质点
+                    const radius_m = Math.sqrt(p1.value.m) * 6; // 质量越大球越大
+                    ctx.beginPath();
+                    ctx.arc(x, y, radius_m, 0, Math.PI * 2);
+                    ctx.fillStyle = '#22d3ee'; // Cyan
+                    ctx.shadowColor = '#22d3ee';
+                    ctx.shadowBlur = 15;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+
+                    // 5. 绘制速度向量 v (切向，绿色)
+                    // 切向角度 = 当前角度 + 90度
+                    const v_angle = p1.value.angle + Math.PI / 2;
+                    const v_len = p1.value.v * 8; // 长度缩放
+                    const vx = x + Math.cos(v_angle) * v_len;
+                    const vy = y + Math.sin(v_angle) * v_len;
+
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(vx, vy);
+                    ctx.strokeStyle = '#4ade80'; // Green
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                    
+                    // 箭头
+                    drawArrowHead(ctx, x, y, vx, vy, '#4ade80');
+                    
+                    // 标签
+                    ctx.fillStyle = '#4ade80';
+                    ctx.font = '14px monospace';
+                    ctx.fillText(`v=${p1.value.v}`, vx + 10, vy);
+                    ctx.fillStyle = '#fff';
+                    ctx.fillText(`m=${p1.value.m}`, x + 10, y - 10);
+                };
+
+                const drawModule2 = (ctx, width, height) => {
+                    ctx.clearRect(0, 0, width, height);
+                    const cx = width / 2;
+                    const cy = height / 2;
+                    
+                    // 物理计算
+                    // 假设简单模型：两个质点 m=1 连在杆两端
+                    // J = 2 * m * r^2
+                    const r_max = 150; // 最大像素半径
+                    const r_current = r_max * p2.value.armPercent;
+                    const mass = 5; // 虚拟质量
+                    
+                    // 计算当前转动惯量 (虚拟单位)
+                    // J 随 r平方 变化
+                    const J = 2 * mass * (p2.value.armPercent * p2.value.armPercent); 
+                    
+                    // L = J * w => w = L / J
+                    // 为了演示效果，如果不除以一个因子，速度会太快
+                    const w = (p2.value.L_const / J) * 0.05; 
+                    
+                    p2.value.angle += w;
+
+                    // 记录数据给图表
+                    p2.value.history.push({
+                        w: w * 10, // 放大以便显示
+                        J: J * 5,  // 放大
+                        L: p2.value.L_const
+                    });
+                    if(p2.value.history.length > 200) p2.value.history.shift();
+
+                    // 绘制可视化
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    ctx.rotate(p2.value.angle);
+
+                    // 绘制杆子
+                    ctx.beginPath();
+                    ctx.moveTo(-r_current, 0);
+                    ctx.lineTo(r_current, 0);
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.lineWidth = 4;
+                    ctx.stroke();
+
+                    // 绘制两个重物
+                    [r_current, -r_current].forEach(pos => {
+                        ctx.beginPath();
+                        ctx.arc(pos, 0, 15, 0, Math.PI * 2);
+                        ctx.fillStyle = '#c084fc'; // Purple
+                        ctx.shadowColor = '#c084fc';
+                        ctx.shadowBlur = 20;
+                        ctx.fill();
+                    });
+
+                    // 绘制中心的旋转轴
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 5, 0, Math.PI*2);
+                    ctx.fillStyle = '#fff';
+                    ctx.fill();
+
+                    ctx.restore();
+
+                    // 绘制速度线以增强视觉动感
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r_current, 0, Math.PI*2);
+                    ctx.strokeStyle = `rgba(192, 132, 252, ${Math.min(w*2, 0.8)})`; // 速度越快轨迹越明显
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                };
+
+                const drawChart = (ctx, width, height) => {
+                    ctx.clearRect(0,0,width,height);
+                    if(p2.value.history.length < 2) return;
+
+                    const drawLine = (color, dataExtractor) => {
+                        ctx.beginPath();
+                        ctx.strokeStyle = color;
+                        ctx.lineWidth = 2;
+                        p2.value.history.forEach((h, i) => {
+                            const x = (i / 200) * width;
+                            // 简单的归一化映射，防止画出界
+                            let val = dataExtractor(h);
+                            let y = height - (val / 200) * height; 
+                            if(i===0) ctx.moveTo(x, y);
+                            else ctx.lineTo(x, y);
+                        });
+                        ctx.stroke();
+                    };
+
+                    // J (Yellow)
+                    drawLine('#facc15', h => h.J + 20);
+                    // w (Purple)
+                    drawLine('#c084fc', h => h.w);
+                    // L (Green) - 应该是直线
+                    drawLine('#4ade80', h => h.L / 2); // 缩放下
+                };
+
+                const drawModule3 = (ctx, width, height) => {
+                    ctx.clearRect(0, 0, width, height);
+                    const cx = width / 2;
+                    const cy = height / 2;
+
+                    // 物理逻辑：
+                    // L_total = J_ship * w_ship + J_wheel * w_wheel = 0
+                    // w_ship = - (J_wheel / J_ship) * w_wheel
+                    const w_ship = - (p3.value.wheelInertia / p3.value.shipInertia) * p3.value.flywheelSpeed;
+                    
+                    p3.value.flywheelAngle += p3.value.flywheelSpeed * 0.1;
+                    p3.value.shipAngle += w_ship * 0.1;
+
+                    ctx.save();
+                    
+                    // 1. 整体旋转飞船
+                    ctx.translate(cx, cy);
+                    ctx.rotate(p3.value.shipAngle);
+
+                    // 绘制飞船主体 (矩形 + 太阳能板)
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(-60, -80, 120, 160); // Body
+                    
+                    // 太阳能板
+                    ctx.fillStyle = '#1e293b';
+                    ctx.strokeStyle = '#38bdf8';
+                    ctx.lineWidth = 1;
+                    // 左板
+                    ctx.fillRect(-160, -40, 100, 80);
+                    ctx.strokeRect(-160, -40, 100, 80);
+                    // 右板
+                    ctx.fillRect(60, -40, 100, 80);
+                    ctx.strokeRect(60, -40, 100, 80);
+
+                    // 装饰：飞船主体边框
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(-60, -80, 120, 160);
+
+                    // 2. 绘制内部飞轮
+                    // 飞轮在飞船坐标系内旋转，所以角度是相对的
+                    // 但视觉上我们希望看到飞轮相对于飞船在转
+                    // Canvas current state is already rotated by shipAngle.
+                    // We need to rotate context AGAIN by relative angle? 
+                    // No, flywheelAngle is absolute accumulation. 
+                    // Relative rotation = flywheelAngle - shipAngle
+                    
+                    ctx.save(); // 保存飞船坐标系
+                    ctx.translate(0, 0); // 中心
+                    // 飞轮相对于屏幕的绝对角度是 flywheelAngle
+                    // 因为外面已经 rotate(shipAngle)，所以这里要转 (flywheelAngle - shipAngle)
+                    ctx.rotate(p3.value.flywheelAngle - p3.value.shipAngle);
+
+                    // 飞轮本体
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 40, 0, Math.PI*2);
+                    ctx.fillStyle = '#1e1e1e';
+                    ctx.fill();
+                    ctx.strokeStyle = p3.value.flywheelSpeed === 0 ? '#475569' : (p3.value.flywheelSpeed > 0 ? '#f87171' : '#60a5fa');
+                    ctx.lineWidth = 5;
+                    ctx.stroke();
+
+                    // 飞轮辐条 (为了看出旋转)
+                    ctx.beginPath();
+                    ctx.moveTo(-40, 0); ctx.lineTo(40, 0);
+                    ctx.moveTo(0, -40); ctx.lineTo(0, 40);
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    ctx.restore(); // 恢复到飞船坐标系
+
+                    // 飞船上的文字（随飞船转）
+                    ctx.rotate(-Math.PI/2);
+                    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+                    ctx.font = '12px monospace';
+                    ctx.fillText("SATELLITE-X", -30, 0);
+
+                    ctx.restore(); // 恢复到初始坐标系
+                };
+
+                const drawArrowHead = (ctx, fromX, fromY, toX, toY, color) => {
+                    const headlen = 10;
+                    const dx = toX - fromX;
+                    const dy = toY - fromY;
+                    const angle = Math.atan2(dy, dx);
+                    ctx.beginPath();
+                    ctx.moveTo(toX, toY);
+                    ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
+                    ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
+                    ctx.fillStyle = color;
+                    ctx.fill();
+                };
+
+                // 统一的动画循环
+                const loop = () => {
+                    if(canvas1.value) drawModule1(canvas1.value.getContext('2d'), canvas1.value.width, canvas1.value.height);
+                    if(canvas2.value) {
+                        drawModule2(canvas2.value.getContext('2d'), canvas2.value.width, canvas2.value.height);
+                        drawChart(chartCanvas.value.getContext('2d'), chartCanvas.value.width, chartCanvas.value.height);
+                    }
+                    if(canvas3.value) drawModule3(canvas3.value.getContext('2d'), canvas3.value.width, canvas3.value.height);
+                    
+                    animationId = requestAnimationFrame(loop);
+                };
+
+                // 板块3 按钮控制逻辑
+                const startSpin = (direction) => {
+                    if (spinInterval) return;
+                    spinInterval = setInterval(() => {
+                        // 飞轮加速
+                        p3.value.flywheelSpeed += direction * 0.5;
+                        // 限制最大速度
+                        if(p3.value.flywheelSpeed > 20) p3.value.flywheelSpeed = 20;
+                        if(p3.value.flywheelSpeed < -20) p3.value.flywheelSpeed = -20;
+                    }, 50);
+                };
+
+                const stopSpin = () => {
+                    clearInterval(spinInterval);
+                    spinInterval = null;
+                };
+
+                onMounted(() => {
+                    loop();
+                    // 重新渲染公式
+                    if(window.MathJax) MathJax.typeset();
+                });
+
+                onUnmounted(() => {
+                    cancelAnimationFrame(animationId);
+                });
+
+                return {
+                    p1, p2, p3,
+                    canvas1, canvas2, chartCanvas, canvas3,
+                    startSpin, stopSpin
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
